@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任文正的健康与训练管理看板</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', 'PingFang SC', sans-serif; background-color: #f8fafc; }
+        .calendar-day { min-height: 90px; transition: all 0.2s; border: 1px solid #e2e8f0; }
+        .calendar-day:hover { background-color: #f1f5f9; cursor: pointer; }
+        .is-today { border: 2px solid #3b82f6 !important; background-color: #eff6ff; }
+        .progress-bar { transition: width 0.5s ease-in-out; }
+        .tab-active { border-bottom: 2px solid #3b82f6; color: #3b82f6; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-800 tracking-tight">任文正的训练与健康系统</h1>
+                <p class="text-slate-500 mt-1 flex items-center gap-2">
+                    <i class="fa-solid fa-location-dot"></i> 目标：90-95kg | 16+8 断食模式
+                </p>
+            </div>
+            
+            <!-- 每周任务统计 -->
+            <div class="flex flex-col sm:flex-row gap-4">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 min-w-[180px]">
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase">力量训练 (3次/周)</span>
+                        <span class="text-blue-600 font-bold" id="strengthCount">0/3</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div id="strengthProgress" class="progress-bar bg-blue-500 h-full" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 min-w-[180px]">
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase">有氧运动 (2次/周)</span>
+                        <span class="text-emerald-600 font-bold" id="cardioCount">0/2</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div id="cardioProgress" class="progress-bar bg-emerald-500 h-full" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- 左侧：每日打卡 (4/12) -->
+            <div class="lg:col-span-4 space-y-6">
+                <!-- 训练打卡 -->
+                <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl shadow-lg p-6 text-white">
+                    <h2 class="text-xl font-bold mb-5 flex items-center gap-2">
+                        <i class="fa-solid fa-dumbbell text-blue-400"></i> 今日训练任务
+                    </h2>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="updateProgress('strength')" class="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-700 hover:bg-slate-700 transition">
+                            <i class="fa-solid fa-weight-hanging text-blue-400 text-xl mb-2"></i>
+                            <span class="text-sm font-medium">力量打卡</span>
+                        </button>
+                        <button onclick="updateProgress('cardio')" class="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-700 hover:bg-slate-700 transition">
+                            <i class="fa-solid fa-heart-pulse text-emerald-400 text-xl mb-2"></i>
+                            <span class="text-sm font-medium">有氧打卡</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 药品补剂打卡：分场景 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                        <i class="fa-solid fa-pills text-blue-500"></i> 补剂分仓清单
+                    </h2>
+
+                    <!-- 场景 1: 家中 (早晚) -->
+                    <div class="mb-8">
+                        <h3 class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-4">
+                            <i class="fa-solid fa-house text-amber-500"></i> 在家服用 (早/晚)
+                        </h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center p-3 rounded-xl bg-red-50 border border-red-100 cursor-pointer">
+                                <input type="checkbox" class="w-5 h-5 rounded border-red-300 text-red-600 mr-3">
+                                <div>
+                                    <p class="font-bold text-red-800 text-sm">优甲乐 (晨起空腹)</p>
+                                    <p class="text-[10px] text-red-600">3片。服后30min内禁食任何物品</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 rounded-xl bg-indigo-50 border border-indigo-100 cursor-pointer">
+                                <input type="checkbox" class="w-5 h-5 rounded border-indigo-300 text-indigo-600 mr-3">
+                                <div>
+                                    <p class="font-bold text-indigo-800 text-sm">甘氨酸镁 (睡前 2粒)</p>
+                                    <p class="text-[10px] text-indigo-600">116kg体量修复关键，助眠放松</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 rounded-xl border border-slate-100 cursor-pointer">
+                                <input type="checkbox" class="w-5 h-5 rounded border-slate-300 text-slate-600 mr-3">
+                                <div>
+                                    <p class="font-medium text-slate-700 text-sm">碳酸钙片 + 蛋白粉</p>
+                                    <p class="text-[10px] text-slate-400">晚餐后或睡前。钙需胃酸配合</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 场景 2: 单位 (午间工作时间) -->
+                    <div>
+                        <h3 class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-4">
+                            <i class="fa-solid fa-building text-blue-500"></i> 在单位 (08:00-17:00)
+                        </h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                                <input type="checkbox" class="w-5 h-5 rounded border-slate-300 text-slate-600 mr-3">
+                                <div>
+                                    <p class="font-bold text-slate-800 text-sm">21金维他 + Menevit</p>
+                                    <p class="text-[10px] text-slate-500">随午餐。补锌+抗氧化+基础代谢</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 rounded-xl border border-slate-100 cursor-pointer">
+                                <input type="checkbox" class="w-5 h-5 rounded border-slate-300 text-slate-600 mr-3">
+                                <div>
+                                    <p class="font-medium text-slate-700 text-sm">鱼油 (2-3粒)</p>
+                                    <p class="text-[10px] text-slate-400">随午餐。协助Menevit脂溶性吸收</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 rounded-xl border border-slate-100 cursor-pointer">
+                                <input type="checkbox" class="w-5 h-5 rounded border-slate-300 text-slate-600 mr-3">
+                                <div>
+                                    <p class="font-medium text-slate-700 text-sm">UC-II (1粒) + 奶蓟片</p>
+                                    <p class="text-[10px] text-slate-400">下午茶时间。韧带修复与代谢</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：月度视图 (8/12) -->
+            <div class="lg:col-span-8">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 h-full">
+                    <div class="flex items-center justify-between mb-8">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">月度趋势监控</h2>
+                            <p id="monthDisplay" class="text-slate-400 text-sm font-medium">2026年 3月</p>
+                        </div>
+                        <div class="flex gap-4 items-center">
+                            <div class="flex items-center gap-2 text-xs">
+                                <span class="w-3 h-3 bg-blue-500 rounded-sm"></span> 力量
+                                <span class="w-3 h-3 bg-emerald-500 rounded-sm"></span> 有氧
+                                <span class="w-3 h-3 bg-orange-400 rounded-sm"></span> 早餐
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calendar Grid -->
+                    <div class="grid grid-cols-7 gap-px bg-slate-100 border border-slate-100 rounded-xl overflow-hidden" id="calendarGrid">
+                        <!-- 周标题 -->
+                        <div class="bg-slate-50 p-2 text-center text-[10px] font-bold text-slate-400">SUN</div>
+                        <div class="bg-slate-50 p-2 text-center text-[10px] font-bold text-slate-400">MON</div>
+                        <div class="bg-slate-50 p-2 text-center text-[10px] font-bold text-slate-400">TUE</div>
+                        <div class="bg-slate-50 p-2 text-center text-[10px] font-bold text-slate-400">WED</div>
+                        <div class="bg-slate-50 p-2 text-center text-[10px] font-bold text-slate-400">THU</div>
+                        <div class="bg-slate-50 p-2 text-center text-[10px] font-bold text-slate-400">FRI</div>
+                        <div class="bg-slate-50 p-2 text-center text-[10px] font-bold text-slate-400">SAT</div>
+                        <!-- 日期 JS 填充 -->
+                    </div>
+
+                    <!-- 提示卡片 -->
+                    <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                            <h4 class="text-xs font-bold text-slate-400 uppercase mb-2">单位分仓建议</h4>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">在单位抽屉放一个小药盒，装好5天的量（21金、Menevit、鱼油、UC2）。周五下班前补齐。</p>
+                        </div>
+                        <div class="p-4 bg-blue-50 rounded-xl border border-blue-100">
+                            <h4 class="text-xs font-bold text-blue-400 uppercase mb-2">训练日说明</h4>
+                            <p class="text-[11px] text-blue-600 leading-relaxed">力量3次+有氧2次。195cm身高重心高，力量训练优先加强臀中肌训练，辅助脚踝稳定性。</p>
+                        </div>
+                        <div class="p-4 bg-amber-50 rounded-xl border border-amber-100">
+                            <h4 class="text-xs font-bold text-amber-400 uppercase mb-2">16+8 执行</h4>
+                            <p class="text-[11px] text-amber-600 leading-relaxed">若工作忙碌偶尔打破，尽量选择“高蛋白早餐”，避开高糖淀粉，保护胰岛素敏感度。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 训练状态
+        let stats = {
+            strength: 0,
+            cardio: 0
+        };
+
+        function updateProgress(type) {
+            const max = type === 'strength' ? 3 : 2;
+            if (stats[type] < max) {
+                stats[type]++;
+                const percent = (stats[type] / max) * 100;
+                document.getElementById(`${type}Progress`).style.width = `${percent}%`;
+                document.getElementById(`${type}Count`).innerText = `${stats[type]}/${max}`;
+            }
+        }
+
+        // 渲染日历
+        const calendarGrid = document.getElementById('calendarGrid');
+        const daysInMonth = 31;
+        const startDay = 0; 
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dayDiv = document.createElement('div');
+            dayDiv.className = `calendar-day bg-white p-2 relative ${day === 27 ? 'is-today' : ''}`;
+            
+            const dayNum = document.createElement('span');
+            dayNum.className = 'text-sm font-bold text-slate-300';
+            dayNum.innerText = day;
+            dayDiv.appendChild(dayNum);
+
+            const tagContainer = document.createElement('div');
+            tagContainer.className = 'mt-2 flex flex-wrap gap-1';
+            
+            if (day % 2 === 0) { 
+                const t = document.createElement('div');
+                t.className = 'w-1.5 h-1.5 rounded-full bg-blue-500';
+                tagContainer.appendChild(t);
+            }
+            if (day % 3 === 0) { 
+                const t = document.createElement('div');
+                t.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                tagContainer.appendChild(t);
+            }
+
+            dayDiv.appendChild(tagContainer);
+            calendarGrid.appendChild(dayDiv);
+        }
+    </script>
+</body>
+</html>
